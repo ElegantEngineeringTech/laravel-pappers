@@ -26,8 +26,9 @@ class Pappers
     }
 
     public function international(): PappersInternationalConnector
-    {/** @var string $version */
-        $version = config('pappers.international.version') ?? 'v1';
+    {
+        /** @var string $version */
+        $version = config('pappers.international.version') ?? 'v3';
 
         return new PappersInternationalConnector(
             token: config()->string('pappers.international.token'),

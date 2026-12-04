@@ -55,6 +55,8 @@ return [
 
 ## Usage
 
+### France
+
 ```php
 use Elegantly\Pappers\Facades\Pappers;
 use Elegantly\Pappers\Integrations\France\Requests\EntrepriseRequest;
@@ -64,15 +66,60 @@ $entreprise = Pappers::france()->send(new EntrepriseRequest(
 ));
 ```
 
+### International (Pappers World API v3)
+
+The international connector uses the [Pappers World API v3](https://www.pappers.in/api/documentation/v3).
+
 ```php
 use Elegantly\Pappers\Facades\Pappers;
+use Elegantly\Pappers\Integrations\International\Enums\CompanyField;
 use Elegantly\Pappers\Integrations\International\Requests\CompanyRequest;
 
-$entreprise = Pappers::international()->send(new CompanyRequest(
+$company = Pappers::international()->send(new CompanyRequest(
     country_code: "FR",
-    company_number: "897962361"
+    company_number: "897962361",
+    additional_fields: [CompanyField::Officers, CompanyField::UltimateBeneficialOwners],
 ));
+
+// or
+$company = Pappers::international()->number("FR", "897962361", [CompanyField::Officers]);
 ```
+
+Other v3 endpoints are available as requests:
+
+| Request | Endpoint |
+|---|---|
+| `CompanyRequest` | `GET /company/{country_code}/{company_number}` |
+| `CompanyOfficersRequest` | `GET /company/{country_code}/{company_number}/officers` |
+| `CompanyEstablishmentsRequest` | `GET /company/{country_code}/{company_number}/establishments` |
+| `CompanyDocumentRequest` | `GET /company/{country_code}/{company_number}/document/{type}` |
+| `DocumentRequest` | `GET /document/{document_id}` |
+| `SearchCompaniesRequest` | `GET /search/companies` |
+| `SuggestCompaniesRequest` | `GET /suggest/companies` |
+
+```php
+use Elegantly\Pappers\Integrations\International\Enums\DocumentType;
+use Elegantly\Pappers\Integrations\International\Requests\CompanyDocumentRequest;
+use Elegantly\Pappers\Integrations\International\Requests\SearchCompaniesRequest;
+
+$results = Pappers::international()->send(new SearchCompaniesRequest(
+    country_codes: ["FR", "BE"],
+    q: "pappers",
+));
+
+$pdf = Pappers::international()->send(new CompanyDocumentRequest(
+    country_code: "FR",
+    company_number: "897962361",
+    type: DocumentType::PappersExtract,
+))->body();
+```
+
+#### Upgrading from the v1 international API
+
+-   The API key is sent in the `api-key` header instead of the `api_token` query parameter.
+-   The default version is `v3`: remove `PAPPERS_INTERNATIONAL_VERSION=v1` from your environment if you set it.
+-   `CompanyRequest` and `number()`: `fields` is renamed `additional_fields`, and `CompanyField` follows the v3 additional fields (`Ubos` is now `UltimateBeneficialOwners`, `Financials` is now `FinancialStatements`, `Contacts` is split into `ContactsEmails`, `ContactsPhones`, `ContactsWebsites` and `ContactsRegisteredEmails`, `VatNumberValidityCheck` is now `VatNumbersValidity`, `Certificates` is removed).
+-   The response format changed: see the [v3 documentation](https://www.pappers.in/api/documentation/v3).
 
 ## Testing
 

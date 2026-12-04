@@ -11,7 +11,7 @@ use Saloon\CachePlugin\Contracts\Cacheable;
 use Saloon\CachePlugin\Contracts\Driver;
 use Saloon\CachePlugin\Drivers\LaravelCacheDriver;
 use Saloon\CachePlugin\Traits\HasCaching;
-use Saloon\Http\Auth\QueryAuthenticator;
+use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
 use Saloon\Http\Response;
 use Saloon\RateLimitPlugin\Contracts\RateLimitStore;
@@ -20,7 +20,9 @@ use Saloon\RateLimitPlugin\Stores\LaravelCacheStore;
 use Saloon\RateLimitPlugin\Traits\HasRateLimits;
 
 /**
- * @see documentation at https://www.pappers.in/api/documentation
+ * Pappers World API v3
+ *
+ * @see documentation at https://www.pappers.in/api/documentation/v3
  */
 class PappersInternationalConnector extends Connector implements Cacheable
 {
@@ -29,15 +31,15 @@ class PappersInternationalConnector extends Connector implements Cacheable
 
     public function __construct(
         public string $token,
-        public string $version
+        public string $version = 'v3'
     ) {
         $this->cachingEnabled = config()->boolean('pappers.cache.enabled', true);
         $this->useRateLimitPlugin(config()->boolean('pappers.rate_limit.enabled', false));
     }
 
-    protected function defaultAuth(): QueryAuthenticator
+    protected function defaultAuth(): HeaderAuthenticator
     {
-        return new QueryAuthenticator('api_token', $this->token);
+        return new HeaderAuthenticator($this->token, 'api-key');
     }
 
     public function resolveBaseUrl(): string
@@ -85,17 +87,17 @@ class PappersInternationalConnector extends Connector implements Cacheable
     }
 
     /**
-     * @param  array<array-key, string|CompanyField>  $fields
+     * @param  array<array-key, string|CompanyField>  $additional_fields
      */
     public function number(
         string $country_code,
         string $company_number,
-        array $fields = []
+        array $additional_fields = []
     ): Response {
         return $this->send(new CompanyRequest(
             country_code: $country_code,
             company_number: $company_number,
-            fields: $fields
+            additional_fields: $additional_fields
         ));
     }
 }
