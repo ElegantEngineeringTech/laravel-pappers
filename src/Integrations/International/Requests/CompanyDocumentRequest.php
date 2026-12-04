@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Elegantly\Pappers\Integrations\International\Requests;
 
 use DateTimeInterface;
+use Elegantly\Pappers\Integrations\Concerns\FormatsParameters;
 use Elegantly\Pappers\Integrations\International\Enums\DocumentType;
-use Elegantly\Pappers\Integrations\International\Requests\Concerns\FormatsParameters;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
 
@@ -56,6 +56,6 @@ class CompanyDocumentRequest extends Request
     {
         $type = $this->type instanceof DocumentType ? $this->type->value : $this->type;
 
-        return $this->companyEndpoint($this->country_code, $this->company_number).'/document/'.rawurlencode($type);
+        return '/company/'.rawurlencode(mb_strtoupper($this->country_code)).'/'.rawurlencode($this->company_number).'/document/'.rawurlencode($type);
     }
 }

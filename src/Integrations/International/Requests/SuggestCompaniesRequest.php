@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Elegantly\Pappers\Integrations\International\Requests;
 
-use Elegantly\Pappers\Integrations\International\Requests\Concerns\FormatsParameters;
+use Elegantly\Pappers\Integrations\Concerns\FormatsParameters;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
 

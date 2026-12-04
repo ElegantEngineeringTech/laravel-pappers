@@ -2,18 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Elegantly\Pappers\Integrations\International\Requests\Concerns;
+namespace Elegantly\Pappers\Integrations\Concerns;
 
 use BackedEnum;
 use DateTimeInterface;
 
 trait FormatsParameters
 {
-    protected function companyEndpoint(string $country_code, string $company_number): string
-    {
-        return '/company/'.rawurlencode(mb_strtoupper($country_code)).'/'.rawurlencode($company_number);
-    }
-
     /**
      * The API expects lists as comma-separated values.
      *

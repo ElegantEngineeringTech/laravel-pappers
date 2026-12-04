@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Elegantly\Pappers\Integrations\International\Requests;
 
+use Elegantly\Pappers\Integrations\Concerns\FormatsParameters;
 use Elegantly\Pappers\Integrations\International\Enums\CompanyField;
-use Elegantly\Pappers\Integrations\International\Requests\Concerns\FormatsParameters;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
 
@@ -44,6 +44,6 @@ class CompanyOfficersRequest extends Request
 
     public function resolveEndpoint(): string
     {
-        return $this->companyEndpoint($this->country_code, $this->company_number).'/officers';
+        return '/company/'.rawurlencode(mb_strtoupper($this->country_code)).'/'.rawurlencode($this->company_number).'/officers';
     }
 }

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Elegantly\Pappers\Integrations\France;
 
+use Elegantly\Pappers\Integrations\France\Enums\ChampSupplementaire;
+use Elegantly\Pappers\Integrations\France\Requests\EntrepriseEtablissementsRequest;
 use Elegantly\Pappers\Integrations\France\Requests\EntrepriseRequest;
 use Illuminate\Support\Facades\Cache;
 use Saloon\CachePlugin\Contracts\Cacheable;
 use Saloon\CachePlugin\Contracts\Driver;
 use Saloon\CachePlugin\Drivers\LaravelCacheDriver;
 use Saloon\CachePlugin\Traits\HasCaching;
-use Saloon\Http\Auth\QueryAuthenticator;
+use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
 use Saloon\Http\Response;
 use Saloon\RateLimitPlugin\Contracts\RateLimitStore;
@@ -19,7 +21,9 @@ use Saloon\RateLimitPlugin\Stores\LaravelCacheStore;
 use Saloon\RateLimitPlugin\Traits\HasRateLimits;
 
 /**
- * @see documentation at https://www.pappers.fr/api/documentation#tag/Fiche-entreprise/operation/entreprise
+ * Pappers API v3 (FR)
+ *
+ * @see documentation at https://www.pappers.fr/api/documentation/v3
  */
 class PappersFranceConnector extends Connector implements Cacheable
 {
@@ -28,15 +32,15 @@ class PappersFranceConnector extends Connector implements Cacheable
 
     public function __construct(
         public string $token,
-        public string $version
+        public string $version = 'v3'
     ) {
         $this->cachingEnabled = config()->boolean('pappers.cache.enabled', true);
         $this->useRateLimitPlugin(config()->boolean('pappers.rate_limit.enabled', false));
     }
 
-    protected function defaultAuth(): QueryAuthenticator
+    protected function defaultAuth(): HeaderAuthenticator
     {
-        return new QueryAuthenticator('api_token', $this->token);
+        return new HeaderAuthenticator($this->token, 'api-key');
     }
 
     public function resolveBaseUrl(): string
@@ -83,17 +87,35 @@ class PappersFranceConnector extends Connector implements Cacheable
         ];
     }
 
-    public function siren(string $siren): Response
+    /**
+     * Company profile of a French company.
+     *
+     * @param  array<array-key, string|ChampSupplementaire>  $champs_supplementaires
+     */
+    public function siren(string $siren, array $champs_supplementaires = []): Response
     {
         return $this->send(new EntrepriseRequest(
-            siren: $siren
+            numero_entreprise: $this->withoutSpaces($siren),
+            champs_supplementaires: $champs_supplementaires,
         ));
     }
 
+    /**
+     * Establishment of a French company, from its SIRET.
+     * The establishment is the only item of `resultats`.
+     */
     public function siret(string $siret): Response
     {
-        return $this->send(new EntrepriseRequest(
-            siret: $siret
+        $siret = $this->withoutSpaces($siret);
+
+        return $this->send(new EntrepriseEtablissementsRequest(
+            numero_entreprise: mb_substr($siret, 0, 9),
+            numero: $siret,
         ));
+    }
+
+    protected function withoutSpaces(string $value): string
+    {
+        return preg_replace('/\s+/u', '', $value) ?? $value;
     }
 }

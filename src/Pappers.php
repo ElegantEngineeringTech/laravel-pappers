@@ -17,7 +17,7 @@ class Pappers
     public function france(): PappersFranceConnector
     {
         /** @var string $version */
-        $version = config('pappers.france.version') ?? 'v2';
+        $version = config('pappers.france.version') ?? 'v3';
 
         return new PappersFranceConnector(
             token: config()->string('pappers.france.token'),

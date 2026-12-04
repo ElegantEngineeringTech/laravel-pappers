@@ -55,16 +55,67 @@ return [
 
 ## Usage
 
-### France
+### France (Pappers API v3)
+
+The France connector uses the [Pappers API v3 (FR)](https://www.pappers.fr/api/documentation/v3). Requests default to `FR`, but the API also covers the other Pappers countries through `code_pays`.
 
 ```php
 use Elegantly\Pappers\Facades\Pappers;
+use Elegantly\Pappers\Integrations\France\Enums\ChampSupplementaire;
 use Elegantly\Pappers\Integrations\France\Requests\EntrepriseRequest;
 
 $entreprise = Pappers::france()->send(new EntrepriseRequest(
-    siren: "897962361"
+    numero_entreprise: "443061841",
+    champs_supplementaires: [ChampSupplementaire::Dirigeants, ChampSupplementaire::Etablissements],
 ));
+
+// or
+$entreprise = Pappers::france()->siren("443061841", [ChampSupplementaire::Dirigeants]);
+
+// A single establishment, the only item of `resultats`
+$etablissement = Pappers::france()->siret("44306184100047");
 ```
+
+Other v3 endpoints are available as requests:
+
+| Request | Endpoint |
+|---|---|
+| `EntrepriseRequest` | `GET /entreprise/{code_pays}/{numero_entreprise}` |
+| `EntrepriseDirigeantsRequest` | `GET /entreprise/{code_pays}/{numero_entreprise}/dirigeants` |
+| `EntrepriseEtablissementsRequest` | `GET /entreprise/{code_pays}/{numero_entreprise}/etablissements` |
+| `EntrepriseDocumentRequest` | `GET /entreprise/{code_pays}/{numero_entreprise}/document/{type}` |
+| `DocumentRequest` | `GET /document/{document_id}` |
+| `RechercheEntreprisesRequest` | `GET /recherche/entreprises` |
+| `SuggestionsEntreprisesRequest` | `GET /suggestions/entreprises` |
+
+```php
+use Elegantly\Pappers\Facades\Pappers;
+use Elegantly\Pappers\Integrations\France\Enums\TypeDocument;
+use Elegantly\Pappers\Integrations\France\Requests\EntrepriseDocumentRequest;
+use Elegantly\Pappers\Integrations\France\Requests\RechercheEntreprisesRequest;
+
+$resultats = Pappers::france()->send(new RechercheEntreprisesRequest(
+    q: "pappers",
+    code_postal: ["75001", "75002"],
+));
+
+$pdf = Pappers::france()->send(new EntrepriseDocumentRequest(
+    numero_entreprise: "443061841",
+    type: TypeDocument::ExtraitRne,
+))->body();
+```
+
+#### Upgrading from the v2 France API
+
+See the official [migration guide](https://www.pappers.fr/api/documentation/v3/migration-v2-v3) for the full mapping of routes, parameters and fields.
+
+-   The API key is sent in the `api-key` header instead of the `api_token` query parameter.
+-   The default version is `v3`: remove `PAPPERS_FRANCE_VERSION=v2` from your environment if you set it.
+-   `EntrepriseRequest` takes the company number in `numero_entreprise` (and `code_pays`, `FR` by default) instead of `siren`. `siret` is removed: use `EntrepriseEtablissementsRequest` with `numero`, or `Pappers::france()->siret()`.
+-   `integrer_diffusions_partielles`, `format_publications_bodacc`, `marques`, `validite_tva_intracommunautaire` and `publications_bodacc_brutes` are removed. VAT validity is now the `ChampSupplementaire::NumerosTvaValidite` additional field.
+-   `Elegantly\Pappers\Enums\EntrepriseChampsSupplementaires` is replaced by `Elegantly\Pappers\Integrations\France\Enums\ChampSupplementaire`, and `FormatPublicationsBodacc` is removed.
+-   Collections (`dirigeants`, `etablissements`, `documents`, `publications`, `comptes`…) are no longer returned by default: request them in `champs_supplementaires`.
+-   The response format changed: see the [v3 documentation](https://www.pappers.fr/api/documentation/v3). Some v2 fields and routes (detailed accounts, officer and document searches, `labels`, `marques`…) are not available in v3 yet.
 
 ### International (Pappers World API v3)
 
