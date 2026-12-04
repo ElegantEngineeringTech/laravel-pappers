@@ -57,12 +57,14 @@ it('accepts a ceased company when active is not required', function () {
     expect(Validator::make(['siren' => '443061841'], ['siren' => new ValidSirenNumber(active: false)])->passes())->toBeTrue();
 });
 
-it('accepts an unknown company when found is not required', function () {
+it('rejects an unknown company when only active is required, as active implies found', function () {
     MockClient::global([
         PappersFranceConnector::class => MockResponse::make(['erreur' => 'Entreprise introuvable'], 404),
     ]);
 
-    expect(Validator::make(['siren' => '443061841'], ['siren' => new ValidSirenNumber(found: false)])->passes())->toBeTrue();
+    $validator = Validator::make(['siren' => '443061841'], ['siren' => new ValidSirenNumber(found: false)]);
+
+    expect($validator->errors()->first('siren'))->toBe(trans('pappers::validation.siren', ['attribute' => 'siren']));
 });
 
 it('throws on an API error instead of rejecting the number', function (int $status) {

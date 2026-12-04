@@ -79,12 +79,14 @@ it('accepts a ceased establishment when active is not required', function () {
     expect(Validator::make(['siret' => '44306184100047'], ['siret' => new ValidSiretNumber(active: false)])->passes())->toBeTrue();
 });
 
-it('accepts an unknown establishment when found is not required', function () {
+it('rejects an unknown establishment when only active is required, as active implies found', function () {
     MockClient::global([
         PappersFranceConnector::class => MockResponse::make(['resultats' => [], 'total' => 0]),
     ]);
 
-    expect(Validator::make(['siret' => '44306184199999'], ['siret' => new ValidSiretNumber(found: false)])->passes())->toBeTrue();
+    $validator = Validator::make(['siret' => '44306184199999'], ['siret' => new ValidSiretNumber(found: false)]);
+
+    expect($validator->errors()->first('siret'))->toBe(trans('pappers::validation.siret', ['attribute' => 'siret']));
 });
 
 it('throws on an API error instead of rejecting the number', function (int $status) {
