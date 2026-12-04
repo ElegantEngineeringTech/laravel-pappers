@@ -6,6 +6,7 @@ namespace Elegantly\Pappers\Rules;
 
 use Closure;
 use Elegantly\Pappers\Facades\Pappers;
+use Elegantly\Pappers\Integrations\France\Requests\EntrepriseRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
@@ -25,8 +26,6 @@ class ValidSirenNumber implements ValidationRule
     }
 
     /**
-     * Run the validation rule.
-     *
      * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -61,21 +60,33 @@ class ValidSirenNumber implements ValidationRule
             return;
         }
 
-        $response = Pappers::france()->siren($value);
-
         if (
-            $this->found &&
-            $response->failed()
+            $this->found === false &&
+            $this->active === false
         ) {
+            return;
+        }
+
+        $response = Pappers::france()->send(new EntrepriseRequest(
+            numero_entreprise: $value,
+        ));
+
+        if ($response->status() === 404) {
             $fail('pappers::validation.siren')->translate();
 
             return;
         }
 
-        if (
-            $this->active &&
-            $response->json('entreprise_cessee')
-        ) {
+        // Any other error (invalid key, no credits left, rate limit, outage) says nothing about the number.
+        $response->throw();
+
+        if ($this->active === false) {
+            return;
+        }
+
+        $statut = $response->json('statut');
+
+        if ($statut === 'inactif') {
             $fail('pappers::validation.siren_active')->translate();
 
             return;

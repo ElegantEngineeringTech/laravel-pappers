@@ -53,7 +53,7 @@ class RechercheEntreprisesRequest extends Request
     {
         return $this->withoutBlankValues([
             'q' => $this->q,
-            'codes_pays' => mb_strtoupper($this->list($this->codes_pays)),
+            'codes_pays' => $this->list($this->codes_pays),
             'langue' => $this->langue,
             'page' => $this->page,
             'par_page' => $this->par_page,

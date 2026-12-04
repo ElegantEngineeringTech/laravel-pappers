@@ -37,7 +37,7 @@ class SuggestCompaniesRequest extends Request
     {
         return $this->withoutBlankValues([
             'q' => $this->q,
-            'country_codes' => mb_strtoupper($this->list($this->country_codes)),
+            'country_codes' => $this->list($this->country_codes),
             'lang' => $this->lang,
             'limit' => $this->limit,
             'target' => $this->target,

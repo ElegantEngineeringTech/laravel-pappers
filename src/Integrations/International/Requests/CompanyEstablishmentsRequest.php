@@ -48,6 +48,6 @@ class CompanyEstablishmentsRequest extends Request
 
     public function resolveEndpoint(): string
     {
-        return '/company/'.rawurlencode(mb_strtoupper($this->country_code)).'/'.rawurlencode($this->company_number).'/establishments';
+        return '/company/'.rawurlencode($this->country_code).'/'.rawurlencode($this->company_number).'/establishments';
     }
 }

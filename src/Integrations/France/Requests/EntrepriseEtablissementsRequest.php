@@ -49,6 +49,6 @@ class EntrepriseEtablissementsRequest extends Request
 
     public function resolveEndpoint(): string
     {
-        return '/entreprise/'.rawurlencode(mb_strtoupper($this->code_pays)).'/'.rawurlencode($this->numero_entreprise).'/etablissements';
+        return '/entreprise/'.rawurlencode($this->code_pays).'/'.rawurlencode($this->numero_entreprise).'/etablissements';
     }
 }

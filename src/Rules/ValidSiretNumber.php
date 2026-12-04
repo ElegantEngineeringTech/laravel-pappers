@@ -6,15 +6,16 @@ namespace Elegantly\Pappers\Rules;
 
 use Closure;
 use Elegantly\Pappers\Facades\Pappers;
+use Elegantly\Pappers\Integrations\France\Requests\EntrepriseEtablissementsRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 class ValidSiretNumber implements ValidationRule
 {
     /**
-     * @param  bool  $luhn  Whether the SIRET number must pass the Luhn check.
-     * @param  bool  $found  Whether the SIRET number must exist in the database.
-     * @param  bool  $active  Whether the SIRET number must correspond to an active entity.
+     * @param  bool  $luhn  Whether the SIREN part of the SIRET number must pass the Luhn check.
+     * @param  bool  $found  Whether the establishment must exist in the database.
+     * @param  bool  $active  Whether the establishment must be active.
      */
     public function __construct(
         public bool $luhn = true,
@@ -25,8 +26,6 @@ class ValidSiretNumber implements ValidationRule
     }
 
     /**
-     * Run the validation rule.
-     *
      * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -38,6 +37,12 @@ class ValidSiretNumber implements ValidationRule
         }
 
         $siret = (string) $value;
+
+        if (! ctype_digit($siret)) {
+            $fail('pappers::validation.siret_format')->translate();
+
+            return;
+        }
 
         if (mb_strlen($siret) !== 14) {
             $fail('pappers::validation.siret_length')->translate();
@@ -56,21 +61,42 @@ class ValidSiretNumber implements ValidationRule
             return;
         }
 
-        $response = Pappers::france()->siret($siret);
-
         if (
-            $this->found &&
-            $response->failed()
+            $this->found === false &&
+            $this->active === false
         ) {
+            return;
+        }
+
+        $response = Pappers::france()->send(new EntrepriseEtablissementsRequest(
+            numero_entreprise: $siren,
+            numero: $siret,
+        ));
+
+        if ($response->status() === 404) {
             $fail('pappers::validation.siret')->translate();
 
             return;
         }
 
-        if (
-            $this->active &&
-            $response->json('entreprise_cessee')
-        ) {
+        // Any other error (invalid key, no credits left, rate limit, outage) says nothing about the number.
+        $response->throw();
+
+        $etablissement = $response->json('resultats.0');
+
+        if (! is_array($etablissement)) {
+            $fail('pappers::validation.siret')->translate();
+
+            return;
+        }
+
+        if ($this->active === false) {
+            return;
+        }
+
+        $statut = $etablissement['statut'] ?? null;
+
+        if ($statut === 'inactif') {
             $fail('pappers::validation.siret_active')->translate();
 
             return;

@@ -78,38 +78,113 @@ it('requests a company with its additional fields and classifications', function
 it('requests a company from another country', function () {
     $pendingRequest = sendFrance(new EntrepriseRequest(
         numero_entreprise: '0123.456 789/0',
-        code_pays: 'be',
+        code_pays: 'BE',
     ));
 
     expect($pendingRequest->getUrl())->toBe('https://api.pappers.fr/v3/entreprise/BE/0123.456%20789%2F0');
 });
 
-it('requests a company from its siren with the connector helper', function () {
+it('requests a company from its siren or its siret with the connector helper', function (string $numero) {
     $mockClient = new MockClient([
         MockResponse::make(['numero_entreprise' => '443061841']),
     ]);
 
     $response = Pappers::france()
         ->withMockClient($mockClient)
-        ->siren('443 061 841', [ChampSupplementaire::Etablissements]);
+        ->entreprise($numero, champs_supplementaires: [ChampSupplementaire::Etablissements]);
 
     expect($response->json('numero_entreprise'))->toBe('443061841')
         ->and($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.fr/v3/entreprise/FR/443061841')
         ->and($mockClient->getLastPendingRequest()?->query()->all())->toBe(['champs_supplementaires' => 'etablissements']);
+})->with([
+    'siren' => '443061841',
+    'siret' => '44306184100047',
+]);
+
+it('requests a company with all the parameters with the connector helper', function () {
+    $mockClient = new MockClient([
+        MockResponse::make(['numero_entreprise' => '0123456789']),
+    ]);
+
+    Pappers::france()
+        ->withMockClient($mockClient)
+        ->entreprise(
+            numero_entreprise: '0123456789',
+            code_pays: 'BE',
+            champs_supplementaires: [ChampSupplementaire::Dirigeants],
+            langue: 'en',
+            classification_activite: 'all',
+            classification_activite_nace: ['nace_rev_2_1'],
+        );
+
+    expect($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.fr/v3/entreprise/BE/0123456789')
+        ->and($mockClient->getLastPendingRequest()?->query()->all())->toBe([
+            'langue' => 'en',
+            'champs_supplementaires' => 'dirigeants',
+            'classification_activite' => 'all',
+            'classification_activite_nace' => 'nace_rev_2_1',
+        ]);
 });
 
-it('requests an establishment from its siret with the connector helper', function () {
+it('searches companies with the connector helper', function () {
     $mockClient = new MockClient([
-        MockResponse::make(['resultats' => [['numero' => '44306184100047']], 'total' => 1]),
+        MockResponse::make(['resultats' => [], 'total' => 0]),
     ]);
 
     $response = Pappers::france()
         ->withMockClient($mockClient)
-        ->siret('443 061 841 00047');
+        ->recherche(
+            q: 'pappers',
+            codes_pays: ['FR', 'BE'],
+            langue: 'en',
+            page: 2,
+            par_page: 25,
+            curseur: '*',
+            par_curseur: 100,
+            statut: 'actif',
+            code_activite: '62.02A',
+            code_postal: ['75001', '75002'],
+            ville: 'Paris',
+            date_creation_min: new DateTimeImmutable('2020-01-31'),
+            date_creation_max: '2024-12-31',
+            classification_activite: 'naf_2025',
+            classification_activite_nace: 'all',
+        );
 
-    expect($response->json('resultats.0.numero'))->toBe('44306184100047')
-        ->and($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.fr/v3/entreprise/FR/443061841/etablissements')
-        ->and($mockClient->getLastPendingRequest()?->query()->all())->toBe(['numero' => '44306184100047']);
+    expect($response->json('total'))->toBe(0)
+        ->and($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.fr/v3/recherche/entreprises')
+        ->and($mockClient->getLastPendingRequest()?->query()->all())->toBe([
+            'q' => 'pappers',
+            'codes_pays' => 'FR,BE',
+            'langue' => 'en',
+            'page' => 2,
+            'par_page' => 25,
+            'curseur' => '*',
+            'par_curseur' => 100,
+            'statut' => 'actif',
+            'code_activite' => '62.02A',
+            'code_postal' => '75001,75002',
+            'ville' => 'Paris',
+            'date_creation_min' => '2020-01-31',
+            'date_creation_max' => '2024-12-31',
+            'classification_activite' => 'naf_2025',
+            'classification_activite_nace' => 'all',
+        ]);
+});
+
+it('searches french companies by default with the connector helper', function () {
+    $mockClient = new MockClient([
+        MockResponse::make(['resultats' => [], 'total' => 0]),
+    ]);
+
+    Pappers::france()
+        ->withMockClient($mockClient)
+        ->recherche('pappers');
+
+    expect($mockClient->getLastPendingRequest()?->query()->all())->toBe([
+        'q' => 'pappers',
+        'codes_pays' => 'FR',
+    ]);
 });
 
 it('requests the officers of a company', function () {
@@ -168,7 +243,7 @@ it('searches companies in france by default', function () {
 
 it('searches companies with cursor pagination in several countries', function () {
     $pendingRequest = sendFrance(new RechercheEntreprisesRequest(
-        codes_pays: ['fr', 'BE'],
+        codes_pays: ['FR', 'BE'],
         curseur: '*',
         par_curseur: 1000,
         statut: 'inactif',

@@ -44,11 +44,11 @@ class ValidLuhnSirenNumber implements ValidationRule
 
     public static function checksum(int|string $siren): int
     {
-        if (! ctype_digit($siren)) {
+        $value = (string) $siren;
+
+        if (! ctype_digit($value)) {
             throw new \InvalidArgumentException(__FUNCTION__.' can only accept digits.');
         }
-
-        $value = (string) $siren;
 
         $length = mb_strlen($value);
         $parity = $length % 2;
@@ -83,8 +83,7 @@ class ValidLuhnSirenNumber implements ValidationRule
 
     public static function check(string $siren): bool
     {
-
-        if (! is_numeric($siren)) {
+        if (! ctype_digit($siren)) {
             return false;
         }
 

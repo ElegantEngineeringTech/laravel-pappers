@@ -45,6 +45,6 @@ class EntrepriseDirigeantsRequest extends Request
 
     public function resolveEndpoint(): string
     {
-        return '/entreprise/'.rawurlencode(mb_strtoupper($this->code_pays)).'/'.rawurlencode($this->numero_entreprise).'/dirigeants';
+        return '/entreprise/'.rawurlencode($this->code_pays).'/'.rawurlencode($this->numero_entreprise).'/dirigeants';
     }
 }

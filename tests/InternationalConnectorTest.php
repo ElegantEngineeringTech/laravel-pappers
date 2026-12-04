@@ -58,7 +58,7 @@ it('uses the configured international version', function () {
 
 it('requests a company with its additional fields and classifications', function () {
     $pendingRequest = sendInternational(new CompanyRequest(
-        country_code: 'fr',
+        country_code: 'FR',
         company_number: '897962361',
         additional_fields: [CompanyField::Officers, CompanyField::VatNumbersValidity, 'contacts.emails'],
         lang: 'fr',
@@ -100,11 +100,82 @@ it('requests a company from the connector helper', function () {
 
     $response = Pappers::international()
         ->withMockClient($mockClient)
-        ->number('FR', '897962361', [CompanyField::UltimateBeneficialOwners]);
+        ->company('FR', '897962361', [CompanyField::UltimateBeneficialOwners]);
 
     expect($response->json('company_number'))->toBe('897962361')
         ->and($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.in/v3/company/FR/897962361')
         ->and($mockClient->getLastPendingRequest()?->query()->get('additional_fields'))->toBe('ultimate_beneficial_owners');
+});
+
+it('requests a company with all the parameters with the connector helper', function () {
+    $mockClient = new MockClient([
+        MockResponse::make(['company_number' => '897962361']),
+    ]);
+
+    Pappers::international()
+        ->withMockClient($mockClient)
+        ->company(
+            country_code: 'FR',
+            company_number: '897962361',
+            additional_fields: [CompanyField::Officers],
+            lang: 'en',
+            activity_classification: 'all',
+            nace_activity_classification: ['nace_rev_2_1'],
+        );
+
+    expect($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.in/v3/company/FR/897962361')
+        ->and($mockClient->getLastPendingRequest()?->query()->all())->toBe([
+            'lang' => 'en',
+            'additional_fields' => 'officers',
+            'activity_classification' => 'all',
+            'nace_activity_classification' => 'nace_rev_2_1',
+        ]);
+});
+
+it('searches companies with the connector helper', function () {
+    $mockClient = new MockClient([
+        MockResponse::make(['results' => [], 'total' => 0]),
+    ]);
+
+    $response = Pappers::international()
+        ->withMockClient($mockClient)
+        ->search(
+            country_codes: ['FR', 'BE'],
+            q: 'pappers',
+            lang: 'en',
+            page: 2,
+            per_page: 25,
+            cursor: 'abc',
+            per_cursor: 100,
+            status: 'active',
+            activity_code: ['62.01Z', '62.02A'],
+            postal_code: '75001',
+            city: 'Paris',
+            creation_date_min: new DateTimeImmutable('2020-01-31'),
+            creation_date_max: '2024-12-31',
+            activity_classification: 'naf_2025',
+            nace_activity_classification: 'all',
+        );
+
+    expect($response->json('total'))->toBe(0)
+        ->and($mockClient->getLastPendingRequest()?->getUrl())->toBe('https://api.pappers.in/v3/search/companies')
+        ->and($mockClient->getLastPendingRequest()?->query()->all())->toBe([
+            'q' => 'pappers',
+            'country_codes' => 'FR,BE',
+            'lang' => 'en',
+            'page' => 2,
+            'per_page' => 25,
+            'cursor' => 'abc',
+            'per_cursor' => 100,
+            'status' => 'active',
+            'activity_code' => '62.01Z,62.02A',
+            'postal_code' => '75001',
+            'city' => 'Paris',
+            'creation_date_min' => '2020-01-31',
+            'creation_date_max' => '2024-12-31',
+            'activity_classification' => 'naf_2025',
+            'nace_activity_classification' => 'all',
+        ]);
 });
 
 it('requests the officers of a company', function () {
@@ -141,7 +212,7 @@ it('requests the establishments of a company', function () {
 
 it('searches companies', function () {
     $pendingRequest = sendInternational(new SearchCompaniesRequest(
-        country_codes: ['fr', 'BE'],
+        country_codes: ['FR', 'BE'],
         q: 'pappers',
         per_page: 25,
         postal_code: ['75001', '75002'],

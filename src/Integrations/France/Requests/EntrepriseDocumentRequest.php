@@ -58,6 +58,6 @@ class EntrepriseDocumentRequest extends Request
     {
         $type = $this->type instanceof TypeDocument ? $this->type->value : $this->type;
 
-        return '/entreprise/'.rawurlencode(mb_strtoupper($this->code_pays)).'/'.rawurlencode($this->numero_entreprise).'/document/'.rawurlencode($type);
+        return '/entreprise/'.rawurlencode($this->code_pays).'/'.rawurlencode($this->numero_entreprise).'/document/'.rawurlencode($type);
     }
 }

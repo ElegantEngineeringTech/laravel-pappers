@@ -21,4 +21,18 @@ it('checks that a SIREN number respects the Luhn algorithm', function (string $s
     ['abcdefghi', false],
     ['8979623612', false],
     ['0897962361', false],
+    // numeric strings that are not only digits
+    ['-12345678', false],
+    ['+12345678', false],
+    ['1.2345678', false],
+    [' 12345678', false],
+    ['1e3456789', false],
 ]);
+
+it('computes the checksum of an int like the checksum of its digits', function (int $value) {
+    expect(ValidLuhnSirenNumber::checksum($value))->toBe(ValidLuhnSirenNumber::checksum((string) $value));
+})->with([5, 50, 255, 12345678]);
+
+it('refuses to compute the checksum of non-digits', function (int|string $value) {
+    ValidLuhnSirenNumber::checksum($value);
+})->with(['-1234567', '1.234567', -5])->throws(InvalidArgumentException::class);
