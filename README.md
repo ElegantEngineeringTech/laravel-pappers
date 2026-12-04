@@ -106,19 +106,6 @@ $pdf = Pappers::france()->send(new EntrepriseDocumentRequest(
 ))->body();
 ```
 
-#### Upgrading from the v2 France API
-
-See the official [migration guide](https://www.pappers.fr/api/documentation/v3/migration-v2-v3) for the full mapping of routes, parameters and fields.
-
--   The API key is sent in the `api-key` header instead of the `api_token` query parameter.
--   The default version is `v3`: remove `PAPPERS_FRANCE_VERSION=v2` from your environment if you set it.
--   `EntrepriseRequest` takes the company number in `numero_entreprise` (and `code_pays`, `FR` by default) instead of `siren`. `siret` is removed: use `EntrepriseEtablissementsRequest` with `numero` for an establishment.
--   `Pappers::france()->siren()` and `siret()` are replaced by `Pappers::france()->entreprise()`, which takes the parameters of `EntrepriseRequest` and accepts a SIREN or a SIRET. `recherche()` takes the parameters of `RechercheEntreprisesRequest`.
--   `integrer_diffusions_partielles`, `format_publications_bodacc`, `marques`, `validite_tva_intracommunautaire` and `publications_bodacc_brutes` are removed. VAT validity is now the `ChampSupplementaire::NumerosTvaValidite` additional field.
--   `Elegantly\Pappers\Enums\EntrepriseChampsSupplementaires` is replaced by `Elegantly\Pappers\Integrations\France\Enums\ChampSupplementaire`, and `FormatPublicationsBodacc` is removed.
--   Collections (`dirigeants`, `etablissements`, `documents`, `publications`, `comptes`…) are no longer returned by default: request them in `champs_supplementaires`.
--   The response format changed: see the [v3 documentation](https://www.pappers.fr/api/documentation/v3). Some v2 fields and routes (detailed accounts, officer and document searches, `labels`, `marques`…) are not available in v3 yet.
-
 ### International (Pappers World API v3)
 
 The international connector uses the [Pappers World API v3](https://www.pappers.in/api/documentation/v3).
@@ -169,14 +156,6 @@ $pdf = Pappers::international()->send(new CompanyDocumentRequest(
     type: DocumentType::PappersExtract,
 ))->body();
 ```
-
-#### Upgrading from the v1 international API
-
--   The API key is sent in the `api-key` header instead of the `api_token` query parameter.
--   The default version is `v3`: remove `PAPPERS_INTERNATIONAL_VERSION=v1` from your environment if you set it.
--   `Pappers::international()->number()` is renamed `company()`, and takes the parameters of `CompanyRequest`. `search()` takes the parameters of `SearchCompaniesRequest`.
--   `CompanyRequest` and `company()`: `fields` is renamed `additional_fields`, and `CompanyField` follows the v3 additional fields (`Ubos` is now `UltimateBeneficialOwners`, `Financials` is now `FinancialStatements`, `Contacts` is split into `ContactsEmails`, `ContactsPhones`, `ContactsWebsites` and `ContactsRegisteredEmails`, `VatNumberValidityCheck` is now `VatNumbersValidity`, `Certificates` is removed).
--   The response format changed: see the [v3 documentation](https://www.pappers.in/api/documentation/v3).
 
 ## Testing
 
